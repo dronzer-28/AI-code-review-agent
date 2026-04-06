@@ -1,0 +1,8 @@
+rules:
+  - "Flag hardcoded secrets, API keys, tokens, or credentials."
+  - "Flag SQL string concatenation or f-string SQL; require parameterized queries."
+  - "Flag missing error handling at system boundaries (network, filesystem, subprocess)."
+  - "Flag obvious logic bugs, off-by-one errors, and null/None dereferences."
+  - "Flag use of eval/exec on untrusted input."
+max_findings_per_review: 20
+severity_blocking: critical

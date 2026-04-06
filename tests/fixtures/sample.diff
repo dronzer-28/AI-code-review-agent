@@ -1,0 +1,11 @@
+diff --git a/app.py b/app.py
+index e69de29..1111111 100644
+--- a/app.py
++++ b/app.py
+@@ -0,0 +1,6 @@
++import sqlite3
++API_KEY = "sk-hardcoded-1234567890"
++def get_user(db, user_id):
++    cur = db.cursor()
++    cur.execute("SELECT * FROM users WHERE id = " + str(user_id))
++    return cur.fetchone()

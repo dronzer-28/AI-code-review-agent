@@ -1,0 +1,44 @@
+name: AI Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in {1..30}; do
+            if curl -sf http://localhost:11434/api/tags > /dev/null; then break; fi
+            sleep 1
+          done
+          ollama pull qwen2.5-coder:7b
+
+      - name: Install agent
+        run: pip install -e .
+
+      - name: Run review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OLLAMA_HOST: http://localhost:11434
+          OLLAMA_MODEL: qwen2.5-coder:7b
+        run: |
+          python -m code_review_agent.cli review --pr ${{ github.event.pull_request.number }}
