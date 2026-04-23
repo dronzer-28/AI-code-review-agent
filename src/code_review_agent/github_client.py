@@ -84,8 +84,7 @@ class GitHubClient:
 
 
 def _format_comment(f: Finding) -> str:
-    icon = {"critical": "🛑", "warning": "⚠️", "suggestion": "💡"}.get(f.severity, "•")
-    body = f"{icon} **{f.severity.upper()} / {f.category}** — {f.message}"
+    body = f"**{f.severity.upper()} / {f.category}** — {f.message}"
     if f.suggestion:
         body += f"\n\n**Suggestion:** {f.suggestion}"
     return body

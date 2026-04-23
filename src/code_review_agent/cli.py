@@ -47,7 +47,15 @@ def review(
     else:
         diff_text = diff.read_text()  # type: ignore[union-attr]
 
-    llm = OllamaProvider(model=cfg.ollama_model, host=cfg.ollama_host)
+    if cfg.llm_provider == "anthropic":
+        from .llm.anthropic import AnthropicProvider                                       
+        if not cfg.anthropic_api_key:                                                      
+            typer.echo("ERROR: ANTHROPIC_API_KEY must be set for llm_provider=anthropic",  
+err=True)                                                                                  
+            raise typer.Exit(2)
+        llm = AnthropicProvider(api_key=cfg.anthropic_api_key, model=cfg.anthropic_model)  
+    else:                                                                                  
+        llm = OllamaProvider(model=cfg.ollama_model, host=cfg.ollama_host)
     graph = build_graph(llm, repo_root=repo_root)
 
     initial: AgentState = {

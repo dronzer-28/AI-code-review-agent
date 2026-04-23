@@ -4,5 +4,5 @@ rules:
   - "Flag missing error handling at system boundaries (network, filesystem, subprocess)."
   - "Flag obvious logic bugs, off-by-one errors, and null/None dereferences."
   - "Flag use of eval/exec on untrusted input."
-max_findings_per_review: 20
+max_findings_per_review: 10
 severity_blocking: critical
