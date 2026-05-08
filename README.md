@@ -2,12 +2,6 @@
 
 LangGraph-based PR review agent. Reviews a GitHub pull request diff with a local Ollama model, posts inline comments, a summary, and a check-run status.
 
-## Example 
-
-<img width="721" height="356" alt="image" src="https://github.com/user-attachments/assets/03868d08-441e-4847-b652-a5e23fdb2e26" />
-
-
-
 
 ## Quickstart (local dry-run)
 
