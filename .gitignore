@@ -7,3 +7,5 @@ venv/
 dist/
 build/
 .ruff_cache/
+.env
+.DS_Store

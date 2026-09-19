@@ -10,51 +10,68 @@ from pydantic import ValidationError
 from ..llm.base import ToolSpec
 from ..output.schema import Finding
 
-TOOL_SPECS: list[ToolSpec] = [
-    ToolSpec(
-        name="read_file",
-        description="Read a file from the repository checkout. Optionally limit to a line range.",
-        parameters={
-            "type": "object",
-            "properties": {
-                "path": {"type": "string", "description": "Repo-relative path."},
-                "start": {"type": "integer", "description": "1-indexed start line (optional)."},
-                "end": {"type": "integer", "description": "1-indexed end line (optional)."},
-            },
-            "required": ["path"],
-        },
-    ),
-    ToolSpec(
-        name="search_code",
-        description="Search the repository with ripgrep/grep. Returns matching file:line snippets.",
-        parameters={
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Regex or literal string to search."},
-            },
-            "required": ["query"],
-        },
-    ),
-    ToolSpec(
-        name="record_finding",
-        description="Record a single code review finding on a specific line of a file in the diff.",
-        parameters={
-            "type": "object",
-            "properties": {
-                "file": {"type": "string"},
-                "line": {"type": "integer", "description": "Line number in the new file."},
-                "severity": {"type": "string", "enum": ["critical", "warning", "suggestion"]},
-                "category": {
-                    "type": "string",
-                    "enum": ["bug", "security", "style", "performance", "other"],
+
+def build_tool_specs(agent_type: str) -> list[ToolSpec]:
+    return [
+        ToolSpec(
+            name="read_file",
+            description="Read a file from the repository checkout. Optionally limit to a line range.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Repo-relative path."},
+                    "start": {"type": "integer", "description": "1-indexed start line (optional)."},
+                    "end": {"type": "integer", "description": "1-indexed end line (optional)."},
                 },
-                "message": {"type": "string"},
-                "suggestion": {"type": "string"},
+                "required": ["path"],
             },
-            "required": ["file", "line", "severity", "category", "message"],
-        },
-    ),
-]
+        ),
+        ToolSpec(
+            name="search_code",
+            description="Search the repository with ripgrep/grep. Returns matching file:line snippets.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Regex or literal string to search."},
+                },
+                "required": ["query"],
+            },
+        ),
+        ToolSpec(
+            name="record_finding",
+            description="Record a single code review finding on a specific line of a file in the diff.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "file": {"type": "string", "description": "File path relative to repo root."},
+                    "line_start": {"type": "integer", "description": "Start line number in the new file."},
+                    "line_end": {
+                        "type": "integer",
+                        "description": "End line number (optional, for multi-line findings).",
+                    },
+                    "severity": {"type": "string", "enum": ["critical", "warning", "suggestion"]},
+                    "category": {
+                        "type": "string",
+                        "enum": ["bug", "security", "style", "performance", "other"],
+                    },
+                    "summary": {"type": "string", "description": "Clear explanation of the issue."},
+                    "suggestion": {"type": "string", "description": "How to fix the issue (optional)."},
+                    "confidence": {
+                        "type": "number",
+                        "description": "How confident you are (0.0 to 1.0, default 0.8).",
+                    },
+                    "rationale": {
+                        "type": "string",
+                        "description": "Why you believe this is an issue (optional).",
+                    },
+                },
+                "required": ["file", "line_start", "severity", "category", "summary"],
+            },
+        ),
+    ]
+
+
+TOOL_SPECS = build_tool_specs("general")
 
 
 def run_tool(
@@ -65,13 +82,14 @@ def run_tool(
     valid_lines: dict[str, list[int]],
     findings: list[Finding],
     max_findings: int,
+    agent_type: str = "quality",
 ) -> str:
     if name == "read_file":
         return _read_file(repo_root, args)
     if name == "search_code":
         return _search_code(repo_root, args)
     if name == "record_finding":
-        return _record_finding(args, valid_lines, findings, max_findings)
+        return _record_finding(args, valid_lines, findings, max_findings, agent_type)
     return f"ERROR: unknown tool '{name}'"
 
 
@@ -94,7 +112,6 @@ def _read_file(repo_root: Path, args: dict[str, Any]) -> str:
         selected = lines[s - 1 : e]
         numbered = [f"{s + i}: {ln}" for i, ln in enumerate(selected)]
         return "\n".join(numbered)
-    # cap full file reads
     if len(lines) > 400:
         numbered = [f"{i + 1}: {ln}" for i, ln in enumerate(lines[:400])]
         return "\n".join(numbered) + f"\n... ({len(lines) - 400} more lines truncated)"
@@ -127,20 +144,21 @@ def _record_finding(
     valid_lines: dict[str, list[int]],
     findings: list[Finding],
     max_findings: int,
+    agent_type: str,
 ) -> str:
     if len(findings) >= max_findings:
         return f"ERROR: finding cap reached ({max_findings}); skipping."
+    args_with_agent = {**args, "agent_type": agent_type}
     try:
-        f = Finding(**args)
+        f = Finding(**args_with_agent)
     except ValidationError as e:
         return f"ERROR: invalid finding: {e}"
     allowed = set(valid_lines.get(f.file, []))
-    if allowed and f.line not in allowed:
+    if allowed and f.line_start not in allowed:
         return (
-            f"ERROR: line {f.line} is not in the diff for {f.file}. "
+            f"ERROR: line {f.line_start} is not in the diff for {f.file}. "
             f"Valid added lines: {sorted(allowed)[:20]}"
         )
-    # dedupe
     key = f.dedupe_key()
     if any(existing.dedupe_key() == key for existing in findings):
         return "OK (duplicate suppressed)"

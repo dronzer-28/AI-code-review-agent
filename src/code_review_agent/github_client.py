@@ -46,7 +46,7 @@ class GitHubClient:
         comments = [
             {
                 "path": f.file,
-                "line": f.line,
+                "line": f.line_start,
                 "side": "RIGHT",
                 "body": _format_comment(f),
             }
@@ -84,7 +84,11 @@ class GitHubClient:
 
 
 def _format_comment(f: Finding) -> str:
-    body = f"**{f.severity.upper()} / {f.category}** — {f.message}"
+    body = f"**{f.severity.upper()} / {f.category}** [{f.agent_type}] — {f.summary}"
+    if f.agreed_by:
+        body += f"\n\n_Also flagged by: {', '.join(f.agreed_by)}_"
     if f.suggestion:
         body += f"\n\n**Suggestion:** {f.suggestion}"
+    if f.confidence < 1.0:
+        body += f"\n\n_Confidence: {f.confidence:.0%}_"
     return body
