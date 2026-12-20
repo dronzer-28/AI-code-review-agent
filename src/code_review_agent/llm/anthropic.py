@@ -1,4 +1,4 @@
-"""Ollama implementation of LLMProvider."""
+"""Anthropic implementation of LLMProvider."""
 from __future__ import annotations
 
 import json
@@ -44,7 +44,12 @@ class AnthropicProvider(LLMProvider):
                         arguments=dict(block.input) if block.input else {},                
                     )
                 )                                                                          
-        return LLMResponse(content=content_text, tool_calls=tcs)
+        return LLMResponse(
+            content=content_text,
+            tool_calls=tcs,
+            tokens_in=resp.usage.input_tokens,
+            tokens_out=resp.usage.output_tokens,
+        )
 
     @staticmethod
     def _to_anthropic(m: Message) -> dict[str, Any]:
