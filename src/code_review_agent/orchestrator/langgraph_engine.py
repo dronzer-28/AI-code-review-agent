@@ -5,7 +5,9 @@ import asyncio
 from dataclasses import asdict
 from typing import Any
 
+from ..agent.base_specialist import set_main_loop
 from ..config import Config
+from ..observability.workflow_context import set_review_id
 from .graph import build_review_graph
 from .state import OrchestratorState
 
@@ -34,11 +36,15 @@ class LangGraphEngine:
             "status": "in_progress",
         }
 
+        set_review_id(review_id)
+        set_main_loop(asyncio.get_running_loop())
         result = await asyncio.to_thread(self.graph.invoke, initial_state)
 
         return {
             "review_id": review_id,
             "status": result.get("status", "completed"),
+            "commit_sha": result.get("commit_sha", ""),
+            "error": result.get("error"),
             "findings": result.get("findings", []),
             "overall_confidence": result.get("overall_confidence", 0.0),
             "agreement_count": result.get("agreement_count", 0),

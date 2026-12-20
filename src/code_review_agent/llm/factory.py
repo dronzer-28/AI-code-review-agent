@@ -15,6 +15,14 @@ def create_provider_for_specialist(specialist: str, config: Config) -> LLMProvid
         model = config.specialist_models.get(specialist, config.anthropic_model)
         return AnthropicProvider(api_key=config.anthropic_api_key, model=model)
 
+    if config.llm_provider == "groq":
+        from .groq import GroqProvider
+
+        if not config.groq_api_key:
+            raise ValueError("GROQ_API_KEY required for groq provider")
+        model = config.specialist_models.get(specialist, config.groq_model)
+        return GroqProvider(api_key=config.groq_api_key, model=model)
+
     from .ollama import OllamaProvider
 
     return OllamaProvider(model=config.ollama_model, host=config.ollama_host)

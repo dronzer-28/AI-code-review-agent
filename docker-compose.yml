@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg18
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: review_agent
+      POSTGRES_PASSWORD: review_agent
+      POSTGRES_DB: review_agent
+    volumes:
+      - pgdata:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U review_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
+  redisdata:

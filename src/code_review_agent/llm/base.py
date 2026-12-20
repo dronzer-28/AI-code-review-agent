@@ -32,6 +32,8 @@ class Message:
 class LLMResponse:
     content: str
     tool_calls: list[ToolCall]
+    tokens_in: int = 0
+    tokens_out: int = 0
 
 
 class LLMProvider(Protocol):

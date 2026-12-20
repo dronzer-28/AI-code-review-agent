@@ -15,13 +15,7 @@ DEFAULT_SPECIALISTS = {
     "performance": True,
 }
 
-SPECIALIST_MODELS = {
-    "security": "claude-sonnet-4-6",
-    "quality": "claude-haiku-4-5-20251001",
-    "tests": "claude-haiku-4-5-20251001",
-    "docs": "claude-haiku-4-5-20251001",
-    "performance": "claude-haiku-4-5-20251001",
-}
+SPECIALIST_MODELS: dict[str, str] = {}
 
 
 @dataclass
@@ -42,6 +36,8 @@ class Config:
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-4-6"
     openai_api_key: str | None = None
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-120b"
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5-coder:7b"
 
@@ -69,6 +65,9 @@ class Config:
 
 
 def load_config(rules_path: Path | str = "config/rules.yaml") -> Config:
+    from dotenv import load_dotenv
+    load_dotenv()
+
     cfg = Config()
     p = Path(rules_path)
     if p.exists():
@@ -89,6 +88,8 @@ def load_config(rules_path: Path | str = "config/rules.yaml") -> Config:
     cfg.anthropic_api_key = os.environ.get("ANTHROPIC_API_KEY")
     cfg.anthropic_model = os.environ.get("ANTHROPIC_MODEL", cfg.anthropic_model)
     cfg.openai_api_key = os.environ.get("OPENAI_API_KEY")
+    cfg.groq_api_key = os.environ.get("GROQ_API_KEY")
+    cfg.groq_model = os.environ.get("GROQ_MODEL", cfg.groq_model)
     cfg.ollama_host = os.environ.get("OLLAMA_HOST", cfg.ollama_host)
     cfg.ollama_model = os.environ.get("OLLAMA_MODEL", cfg.ollama_model)
     cfg.github_token = os.environ.get("GITHUB_TOKEN")

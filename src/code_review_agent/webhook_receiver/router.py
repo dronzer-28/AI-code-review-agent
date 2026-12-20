@@ -59,7 +59,7 @@ async def github_webhook(
     log.info("webhook.accepted", action=event.action)
 
     # Enqueue review job (ARQ enqueue wired in M4 after orchestrator exists)
-    arq_pool = request.app.state.__dict__.get("arq_pool")
+    arq_pool = getattr(request.app.state, "arq_pool", None)
     if arq_pool is not None:
         await arq_pool.enqueue_job(
             "review_job",

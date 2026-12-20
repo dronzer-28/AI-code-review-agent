@@ -146,7 +146,10 @@ def post_results(state: OrchestratorState) -> dict[str, Any]:
             summary = build_summary(review_obj)
             conclusion = conclusion_for(findings, blocking=config_dict.get("severity_blocking", "critical"))
             gh.post_review(pr_number, commit_sha, findings, summary)
-            gh.set_check(commit_sha, conclusion=conclusion, title=f"AI review: {len(findings)} finding(s)", summary=summary)
+            try:
+                gh.set_check(commit_sha, conclusion=conclusion, title=f"AI review: {len(findings)} finding(s)", summary=summary)
+            except Exception as exc:  # check runs need a GitHub App; a PAT gets 403
+                logger.warning("[orchestrator] check run skipped: %s", exc)
     except Exception as exc:
         logger.error("[orchestrator] failed to post results: %s", exc)
 
